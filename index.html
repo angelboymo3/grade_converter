@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>내신 등급 환산 계산기</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f7f6f3;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .container {
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid #e5e4e0;
+    padding: 24px;
+    width: 100%;
+    max-width: 520px;
+  }
+  h1 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 12px;
+    color: #9b9a97;
+    margin-bottom: 20px;
+  }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    background: #f1f0ee;
+    border-radius: 8px;
+    padding: 3px;
+    margin-bottom: 20px;
+  }
+  .tab {
+    flex: 1;
+    padding: 7px;
+    border-radius: 6px;
+    font-size: 13px;
+    border: none;
+    cursor: pointer;
+    background: transparent;
+    color: #9b9a97;
+    font-weight: 400;
+    transition: all 0.15s;
+  }
+  .tab.active {
+    background: #fff;
+    color: #1a1a1a;
+    font-weight: 500;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .input-label {
+    font-size: 12px;
+    color: #9b9a97;
+    margin-bottom: 6px;
+  }
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  input[type=number] {
+    width: 110px;
+    font-size: 20px;
+    font-weight: 500;
+    color: #1a1a1a;
+    text-align: center;
+    border: 1.5px solid #e5e4e0;
+    border-radius: 8px;
+    padding: 8px 12px;
+    outline: none;
+    background: #fff;
+  }
+  input[type=number]:focus { border-color: #2383e2; }
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { opacity: 1; }
+  .input-hint { font-size: 13px; color: #9b9a97; }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .card {
+    background: #f7f6f3;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+  .card.highlight {
+    background: #eef4fb;
+    border: 1.5px solid #2383e2;
+  }
+  .card-label {
+    font-size: 11px;
+    color: #9b9a97;
+    margin-bottom: 6px;
+  }
+  .card.highlight .card-label { color: #2383e2; }
+  .card-val {
+    font-size: 20px;
+    font-weight: 600;
+    color: #1a1a1a;
+  }
+  .card.highlight .card-val { color: #2383e2; }
+  .card-unit { font-size: 11px; color: #9b9a97; margin-top: 3px; }
+  .steps-box {
+    background: #f7f6f3;
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+  }
+  .steps-title {
+    font-size: 12px;
+    font-weight: 500;
+    color: #9b9a97;
+    margin-bottom: 8px;
+  }
+  .steps-body {
+    font-size: 12px;
+    color: #6b6a67;
+    line-height: 1.9;
+  }
+  .steps-body b { color: #1a1a1a; font-weight: 600; }
+  .table-box {
+    border: 1px solid #e5e4e0;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .table-header {
+    font-size: 12px;
+    font-weight: 500;
+    color: #9b9a97;
+    padding: 10px 14px;
+    border-bottom: 1px solid #e5e4e0;
+    background: #faf9f7;
+  }
+  .table-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .table-col {
+    padding: 10px 14px;
+  }
+  .table-col:first-child { border-right: 1px solid #e5e4e0; }
+  .table-col-title {
+    font-size: 11px;
+    font-weight: 500;
+    color: #9b9a97;
+    margin-bottom: 6px;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 3px 0; font-size: 12px; color: #9b9a97; }
+  td:last-child { text-align: right; }
+  tr.on td { color: #2383e2; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>내신 등급 환산 계산기</h1>
+  <p class="subtitle">9등급제 ↔ 5등급제 양방향 커트라인 환산</p>
+
+  <div class="tabs">
+    <button class="tab active" id="tab9to5" onclick="setMode('9to5')">9등급 → 5등급</button>
+    <button class="tab" id="tab5to9" onclick="setMode('5to9')">5등급 → 9등급</button>
+  </div>
+
+  <div class="input-label" id="inputLabel">구 9등급제 커트라인 입력</div>
+  <div class="input-row">
+    <input type="number" id="gradeInput" min="1" max="9" step="0.1" value="2.6" oninput="calculate()" />
+    <span class="input-hint" id="inputHint">등급 (1.0 ~ 9.0)</span>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-label" id="c1label">입력 (9등급)</div>
+      <div class="card-val" id="c1val">2.6</div>
+      <div class="card-unit">등급</div>
+    </div>
+    <div class="card">
+      <div class="card-label">누적 백분위</div>
+      <div class="card-val" id="cPct">18.2%</div>
+      <div class="card-unit">상위</div>
+    </div>
+    <div class="card highlight">
+      <div class="card-label" id="c3label">환산 (5등급)</div>
+      <div class="card-val" id="c3val">2.34</div>
+      <div class="card-unit">등급</div>
+    </div>
+  </div>
+
+  <div class="steps-box">
+    <div class="steps-title">계산 과정</div>
+    <div class="steps-body" id="calcSteps"></div>
+  </div>
+
+  <div class="table-box">
+    <div class="table-header">등급 구간 기준표</div>
+    <div class="table-grid">
+      <div class="table-col">
+        <div class="table-col-title">구 9등급제</div>
+        <table id="table9"></table>
+      </div>
+      <div class="table-col">
+        <div class="table-col-title">신 5등급제</div>
+        <table id="table5"></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const grades9 = [
+  {g:1,from:0,to:4},{g:2,from:4,to:11},{g:3,from:11,to:23},
+  {g:4,from:23,to:40},{g:5,from:40,to:60},{g:6,from:60,to:77},
+  {g:7,from:77,to:89},{g:8,from:89,to:96},{g:9,from:96,to:100}
+];
+const grades5 = [
+  {g:1,from:0,to:10},{g:2,from:10,to:34},{g:3,from:34,to:66},
+  {g:4,from:66,to:90},{g:5,from:90,to:100}
+];
+
+let mode = '9to5';
+
+function pctFromGrade(grade, table) {
+  const g = Math.floor(grade), frac = grade - g;
+  const band = table.find(b => b.g === g);
+  if (!band) return null;
+  const next = table.find(b => b.g === g + 1);
+  return band.from + frac * ((next ? next.from : 100) - band.from);
+}
+function gradeFromPct(pct, table) {
+  for (const b of table) {
+    if (pct >= b.from && pct <= b.to)
+      return b.g + (pct - b.from) / (b.to - b.from);
+  }
+  return null;
+}
+
+function setMode(m) {
+  mode = m;
+  const inp = document.getElementById('gradeInput');
+  document.getElementById('tab9to5').className = 'tab' + (m==='9to5'?' active':'');
+  document.getElementById('tab5to9').className = 'tab' + (m==='5to9'?' active':'');
+  if (m === '9to5') {
+    inp.min=1; inp.max=9; inp.step=0.1; inp.value=2.6;
+    document.getElementById('inputLabel').textContent = '구 9등급제 커트라인 입력';
+    document.getElementById('inputHint').textContent = '등급 (1.0 ~ 9.0)';
+    document.getElementById('c1label').textContent = '입력 (9등급)';
+    document.getElementById('c3label').textContent = '환산 (5등급)';
+  } else {
+    inp.min=1; inp.max=5; inp.step=0.1; inp.value=2.34;
+    document.getElementById('inputLabel').textContent = '신 5등급제 커트라인 입력';
+    document.getElementById('inputHint').textContent = '등급 (1.0 ~ 5.0)';
+    document.getElementById('c1label').textContent = '입력 (5등급)';
+    document.getElementById('c3label').textContent = '환산 (9등급)';
+  }
+  calculate();
+}
+
+function calculate() {
+  const val = parseFloat(document.getElementById('gradeInput').value);
+  const maxVal = mode === '9to5' ? 9 : 5;
+  if (isNaN(val) || val < 1 || val > maxVal) {
+    ['c1val','cPct','c3val'].forEach(id => document.getElementById(id).textContent = '-');
+    document.getElementById('calcSteps').textContent = `1.0 ~ ${maxVal}.0 사이 값을 입력하세요.`;
+    highlightTables(-1, -1); return;
+  }
+  const srcTable = mode === '9to5' ? grades9 : grades5;
+  const dstTable = mode === '9to5' ? grades5 : grades9;
+  const pct = pctFromGrade(val, srcTable);
+  const dst = gradeFromPct(pct, dstTable);
+  document.getElementById('c1val').textContent = val.toFixed(1);
+  document.getElementById('cPct').textContent = pct ? pct.toFixed(1)+'%' : '-';
+  document.getElementById('c3val').textContent = dst ? dst.toFixed(2) : '-';
+
+  const g = Math.floor(val), frac = (val - g).toFixed(1);
+  const band = srcTable.find(b => b.g === g);
+  const next = srcTable.find(b => b.g === g + 1);
+  const nextFrom = next ? next.from : 100;
+  const dstBand = dstTable.find(b => dst >= b.from && dst <= b.to);
+
+  document.getElementById('calcSteps').innerHTML =
+    `① ${g}등급 누적 상한 ${band.from}% ~ ${g+1}등급 누적 상한 ${nextFrom}%<br>` +
+    `② ${val.toFixed(1)}등급 → ${band.from}% + ${frac} × (${nextFrom}% − ${band.from}%) = <b>${pct.toFixed(1)}%</b><br>` +
+    `③ ${mode==='9to5'?'5':'9'}등급제 ${dstBand?dstBand.g:'?'}등급 구간 (${dstBand?dstBand.from:'?'}% ~ ${dstBand?dstBand.to:'?'}%) 해당<br>` +
+    `④ (${pct.toFixed(1)} − ${dstBand?dstBand.from:'?'}) ÷ (${dstBand?dstBand.to:'?'} − ${dstBand?dstBand.from:'?'}) = <b>${dst?dst.toFixed(2):'?'}등급</b>`;
+
+  const g9idx = mode==='9to5' ? g-1 : (dstBand ? dstBand.g-1 : -1);
+  const g5idx = mode==='9to5' ? (dstBand ? dstBand.g-1 : -1) : g-1;
+  highlightTables(g9idx, g5idx);
+}
+
+function buildTables() {
+  document.getElementById('table9').innerHTML = grades9.map((b,i) =>
+    `<tr id="r9-${i}"><td>${b.g}등급</td><td>~${b.to}%</td></tr>`).join('');
+  document.getElementById('table5').innerHTML = grades5.map((b,i) =>
+    `<tr id="r5-${i}"><td>${b.g}등급</td><td>${b.from}~${b.to}%</td></tr>`).join('');
+}
+function highlightTables(g9i, g5i) {
+  grades9.forEach((_,i) => document.getElementById('r9-'+i).className = i===g9i?'on':'');
+  grades5.forEach((_,i) => document.getElementById('r5-'+i).className = i===g5i?'on':'');
+}
+
+buildTables();
+calculate();
+</script>
+</body>
+</html>
